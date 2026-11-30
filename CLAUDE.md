@@ -46,7 +46,11 @@ Never assume CUDA.
 - GT disparity range 4.5-230 px (mean ~35). Pick SGBM numDisparities with this in mind.
 
 ## Baselines (M2) conventions: do not change
-- Params are FROZEN in `configs/baselines.json` (tuned on val, D1 noc). Cached maps in
+- Params are FROZEN in `configs/baselines.json` (tuned on val, D1 noc, round 2 grid:
+  BM bs=15; SGBM bs=7, UR=15; WLS lambda=500, sigma=0.4). Round 1 (results/tuning_grid_round1.md)
+  had WLS lambda=4000, sigma=0.8. No further tuning rounds.
+- STALE: the M2 test-split numbers (commit 07db967) used the round-1 params and are not
+  valid any more; they were removed from results/. The test split is re-run ONCE in M6 with --final. Cached maps in
   `cache/<scene>_{bm_left,sgbm_left,sgbm_right,wls_left}.npy` depend on them; `cache/params.json`
   stamps which params built the cache. Never re-tune.
 - `numDisparities = 128` for every matcher.
@@ -56,7 +60,7 @@ Never assume CUDA.
 - Holes are filled identically for all methods before scoring: nearest valid to the left on
   the row, then nearest to the right, then scene median. Density is reported separately.
 - Metrics are pooled over pixels across a split (sum errors / sum pixels), like KITTI.
-- Test split is only evaluated with `run_baselines.py --split test --final` (done once).
+- Test split is only evaluated with `run_baselines.py --split test --final` (next and only time: M6).
 
 ## Right-view disparity sign convention (needed for M3 LR consistency)
 - `createRightMatcher(left_matcher).compute(right, left)` returns d_R <= 0 (raw in

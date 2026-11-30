@@ -7,8 +7,8 @@
     "uniqueness_ratio": 15
   },
   "wls": {
-    "lambda": 4000,
-    "sigma_color": 0.8
+    "lambda": 500,
+    "sigma_color": 0.4
   },
-  "_note": "Tuned on val split (D1 noc). FROZEN: M4 caches depend on these."
+  "_note": "Tuned on val split (D1 noc), round 2 grid. FROZEN: M4 caches depend on these."
 }

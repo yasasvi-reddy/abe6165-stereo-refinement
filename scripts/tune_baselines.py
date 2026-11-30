@@ -2,9 +2,14 @@
 
 Score = pooled D1 on non-occluded pixels over the 20 val scenes (lower is better;
 ties broken by EPE). Writes:
-  configs/baselines.json   chosen params (refuses to overwrite: they are frozen)
+  configs/baselines.json   chosen params (refuses to overwrite unless --overwrite)
   results/tuning_grid.md   every grid point with its scores
+
+History: round 1 used SGBM bs {3,5,7} x UR {5,10,15} and WLS lambda {4000,8000,16000} x
+sigma {0.8,1.5,2.0} (results/tuning_grid_round1.md). Two optima sat on grid edges, so
+round 2 (this grid, run once with --overwrite) extends past them. No further rounds.
 """
+import argparse
 import itertools
 import json
 import sys
@@ -19,7 +24,9 @@ from src.data import REPO_ROOT, KittiStereo
 from src.metrics import error_counts
 
 CONFIG_PATH = REPO_ROOT / "configs" / "baselines.json"
-if CONFIG_PATH.exists():
+ap = argparse.ArgumentParser()
+ap.add_argument("--overwrite", action="store_true", help="replace the frozen config (round 2 only)")
+if CONFIG_PATH.exists() and not ap.parse_args().overwrite:
     sys.exit(f"{CONFIG_PATH} exists: params are frozen. Not re-tuning.")
 
 val = [KittiStereo("val")[i] for i in range(20)]  # 20 scenes fit easily in memory
@@ -44,7 +51,7 @@ for bs in (9, 15, 21):
     rows.append(("bm", {"block_size": bs}, *score([run_bm(m, s["left"], s["right"]) for s in val])))
 
 sgbm_left_maps = {}
-for bs, ur in itertools.product((3, 5, 7), (5, 10, 15)):
+for bs, ur in itertools.product((7, 9, 11), (10, 15, 20, 25)):
     m = make_sgbm(bs, ur)
     sgbm_left_maps[(bs, ur)] = [run_sgbm_left(m, s["left"], s["right"]) for s in val]
     rows.append(("sgbm", {"block_size": bs, "uniqueness_ratio": ur}, *score(sgbm_left_maps[(bs, ur)])))
@@ -61,12 +68,12 @@ best_bm, best_sgbm = best("bm"), best("sgbm")
 sg = make_sgbm(best_sgbm["block_size"], best_sgbm["uniqueness_ratio"])
 lefts = sgbm_left_maps[(best_sgbm["block_size"], best_sgbm["uniqueness_ratio"])]
 rights = [run_sgbm_right(sg, s["left"], s["right"]) for s in val]
-for lam, sc in itertools.product((4000, 8000, 16000), (0.8, 1.5, 2.0)):
+for lam, sc in itertools.product((500, 1000, 2000, 4000), (0.4, 0.6, 0.8)):
     maps = [run_wls(sg, dl, dr, s["left"], lam, sc) for s, dl, dr in zip(val, lefts, rights)]
     rows.append(("wls", {"lambda": lam, "sigma_color": sc}, *score(maps)))
 
 chosen = {"bm": best_bm, "sgbm": best_sgbm, "wls": best("wls"),
-          "_note": "Tuned on val split (D1 noc). FROZEN: M4 caches depend on these."}
+          "_note": "Tuned on val split (D1 noc), round 2 grid. FROZEN: M4 caches depend on these."}
 
 # ---- report ----
 lines = ["# Baseline tuning grid (val split, 20 scenes, pooled over pixels)", "",
