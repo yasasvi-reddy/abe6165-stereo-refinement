@@ -1,0 +1,69 @@
+# ABE 6165 course project: Confidence-Guided CNN Refinement of Classical Stereo Matching
+
+The owner is a student who must understand every line. Keep the code simple, comment
+non-obvious logic, and briefly explain key decisions.
+
+## Pipeline
+OpenCV SGBM disparity -> reliability cues (left-right consistency, local gradient
+magnitude) -> lightweight U-Net predicting a residual correction added to SGBM.
+
+- Ablation (cumulative inputs): (A) disparity; (B) + left image; (C) + reliability cues.
+- Baselines: StereoBM, StereoSGBM, SGBM + WLS filter (cv2.ximgproc, left-image guided,
+  using left and right SGBM maps).
+
+## Dataset rules (KITTI Stereo 2015, training set only)
+- Raw data is OUTSIDE the repo. Its path comes from env var `KITTI_ROOT` (the folder
+  containing `image_2/`, `image_3/`, `disp_noc_0/`, `disp_occ_0/`). Never commit data.
+- Left = `image_2`, right = `image_3`, only the `_10` frame of each scene (200 scenes).
+- GT: `disp_noc_0` (non-occluded) and `disp_occ_0` (all labeled). 16-bit PNG,
+  disparity = value / 256.0, value 0 = NO label.
+- GT is sparse. Every loss and metric uses a valid mask (gt > 0). Unlabeled pixels must
+  never count as disparity 0.
+- Split by scene: 140 train / 20 val / 40 test, seed 42, stored in `splits.json`.
+  Never regenerate it.
+
+## Hardware
+MacBook Pro M1, no NVIDIA GPU. SGBM on CPU; PyTorch training uses `mps` on crops.
+Never assume CUDA.
+
+## Layout
+- `src/`: library code (`data.py`, `metrics.py`, `viz.py`)
+- `scripts/`: runnable entry points
+- `tests/`: pytest (`.venv/bin/pytest` from repo root)
+- `results/`: outputs (`*.npy` git-ignored)
+
+## Milestones
+- M0 Setup: structure, pinned env, git, splits.json, this file. DONE
+- M1 Data + metrics: loader, EPE/D1, viz, tests, inspect_data.py. DONE
+- M2 Baselines: StereoBM, StereoSGBM, SGBM+WLS, evaluated on the test split. DONE
+- M3 Reliability cues: LR consistency, gradient magnitude
+- M4 U-Net residual refinement on mps, ablation A/B/C
+- M5 Evaluation, figures, report
+
+## Data facts (from scripts/inspect_data.py)
+- Image sizes vary: (370,1224), (374,1238), (375,1242), (376,1241). Crop or pad; never assume one size.
+- ~19-20% of pixels labeled per scene; top of image (sky) is never labeled; car windows often unlabeled.
+- GT disparity range 4.5-230 px (mean ~35). Pick SGBM numDisparities with this in mind.
+
+## Baselines (M2) conventions: do not change
+- Params are FROZEN in `configs/baselines.json` (tuned on val, D1 noc). Cached maps in
+  `cache/<scene>_{bm_left,sgbm_left,sgbm_right,wls_left}.npy` depend on them; `cache/params.json`
+  stamps which params built the cache. Never re-tune.
+- `numDisparities = 128` for every matcher.
+- Raw maps are int16 = disparity * 16. Divide by 16.0 only when scoring (`to_float`).
+- Left-map validity: `0 < raw < 128*16`. OpenCV failures are -16; WLS also emits the int16
+  extremes -32768 and +32767 where it is numerically unstable, so out-of-range = hole.
+- Holes are filled identically for all methods before scoring: nearest valid to the left on
+  the row, then nearest to the right, then scene median. Density is reported separately.
+- Metrics are pooled over pixels across a split (sum errors / sum pixels), like KITTI.
+- Test split is only evaluated with `run_baselines.py --split test --final` (done once).
+
+## Right-view disparity sign convention (needed for M3 LR consistency)
+- `createRightMatcher(left_matcher).compute(right, left)` returns d_R <= 0 (raw in
+  [-127*16, 0]); its failure value is -128*16 = -2048 (`RIGHT_INVALID_RAW`).
+- A left pixel (x, y) with disparity d_L > 0 matches right pixel (x - d_L, y), where
+  d_R(x - d_L, y) ~= -d_L(x, y). Therefore
+  e_LR(x, y) = |d_L(x, y) + d_R(x - d_L(x, y), y)|   (round x - d_L to an int column).
+  Verified on val scenes: median e_LR ~0.06 px, ~97% < 1 px (tests/test_baselines.py).
+- The right map has no speckle filter / LR check of its own: its only invalid area is the
+  right border (last 128 columns), so its density is always ~0.897.

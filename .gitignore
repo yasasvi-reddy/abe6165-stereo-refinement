@@ -1,0 +1,23 @@
+# Raw data lives outside the repo; guard against accidental copies anyway
+data/
+*.png.zip
+data_scene_flow*/
+
+# Large result arrays (figures and small tables are fine to commit)
+results/*.npy
+results/**/*.npy
+
+# Python / tooling caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environment
+.venv/
+venv/
+.env
+
+# macOS
+.DS_Store
+cache/
