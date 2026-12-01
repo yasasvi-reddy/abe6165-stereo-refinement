@@ -12,7 +12,7 @@ magnitude) -> lightweight U-Net predicting a residual correction added to SGBM.
   using left and right SGBM maps).
 
 ## Dataset rules (KITTI Stereo 2015, training set only)
-- Raw data is OUTSIDE the repo. Its path comes from env var `KITTI_ROOT` (the folder
+- Raw data is OUTSIDE the repo. Its path comes from env var `KITTI_ROOT` (REQUIRED, no default; the folder
   containing `image_2/`, `image_3/`, `disp_noc_0/`, `disp_occ_0/`). Never commit data.
 - Left = `image_2`, right = `image_3`, only the `_10` frame of each scene (200 scenes).
 - GT: `disp_noc_0` (non-occluded) and `disp_occ_0` (all labeled). 16-bit PNG,

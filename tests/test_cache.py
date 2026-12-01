@@ -3,10 +3,11 @@ import numpy as np
 import pytest
 
 from src.baselines import NUM_DISP
+from src.data import kitti_available
 from src.cached import FEATURE_DIR, FEATURE_KEYS, CachedKitti, compute_features, current_params
 
-pytestmark = pytest.mark.skipif(not (FEATURE_DIR / "params.json").exists(),
-                                reason="feature cache not built")
+pytestmark = pytest.mark.skipif(not (FEATURE_DIR / "params.json").exists() or not kitti_available(),
+                                reason="feature cache not built or KITTI_ROOT not set")
 
 FLOAT_KEYS = ["disp_filled", "disp_right", "e_lr", "grad", "grad_log"]
 BOOL_KEYS = ["lr_unknown", "filled_mask"]

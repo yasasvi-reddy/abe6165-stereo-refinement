@@ -3,9 +3,11 @@ data/
 *.png.zip
 data_scene_flow*/
 
-# Large result arrays (figures and small tables are fine to commit)
-results/*.npy
-results/**/*.npy
+# Arrays and model weights anywhere (figures and small tables are fine to commit)
+*.npy
+*.npz
+*.pt
+*.pth
 
 # Python / tooling caches
 __pycache__/

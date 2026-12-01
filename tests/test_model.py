@@ -4,6 +4,7 @@ import pytest
 import torch
 
 from src.cached import FEATURE_DIR
+from src.data import kitti_available
 from src.model import VARIANT_CHANNELS, UNet, refine_full_image
 from src.train import build_input, masked_smooth_l1, preload
 
@@ -41,7 +42,8 @@ def test_loss_is_mean_over_labeled_pixels():
     assert torch.isclose(masked_smooth_l1(pred, gt, mask), torch.tensor(1.3125))
 
 
-@pytest.mark.skipif(not (FEATURE_DIR / "params.json").exists(), reason="feature cache not built")
+@pytest.mark.skipif(not (FEATURE_DIR / "params.json").exists() or not kitti_available(),
+                    reason="feature cache not built or KITTI_ROOT not set")
 def test_input_channels_and_finite():
     s = preload("val")[0]
     for v, c in VARIANT_CHANNELS.items():

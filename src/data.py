@@ -1,7 +1,8 @@
 """KITTI Stereo 2015 loader (training set, `_10` frames only).
 
-Data location: env var KITTI_ROOT, else ~/data/kitti/data_scene_flow/training.
-That folder must contain image_2/, image_3/, disp_noc_0/, disp_occ_0/.
+Data location: env var KITTI_ROOT (required), the KITTI Stereo 2015 `training` folder,
+e.g. export KITTI_ROOT=/path/to/data_scene_flow/training. It must contain
+image_2/, image_3/, disp_noc_0/, disp_occ_0/. The data is never stored in the repo.
 """
 import json
 import os
@@ -10,13 +11,21 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-DEFAULT_ROOT = Path.home() / "data/kitti/data_scene_flow/training"
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SPLITS_PATH = REPO_ROOT / "splits.json"
 
 
 def kitti_root():
-    return Path(os.environ.get("KITTI_ROOT", DEFAULT_ROOT)).expanduser()
+    root = os.environ.get("KITTI_ROOT")
+    if not root:
+        raise RuntimeError("Set KITTI_ROOT to the KITTI Stereo 2015 folder "
+                           "data_scene_flow/training (see README).")
+    return Path(root).expanduser()
+
+
+def kitti_available():
+    """True if KITTI_ROOT is set and looks like the training folder (used to skip tests)."""
+    return bool(os.environ.get("KITTI_ROOT")) and (kitti_root() / "image_2").exists()
 
 
 def list_scene_ids(root=None):

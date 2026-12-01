@@ -8,11 +8,11 @@ import pytest
 
 from src.baselines import (RIGHT_INVALID_RAW, fill_holes, make_sgbm, run_all, run_sgbm_left,
                            run_sgbm_right, to_float, valid_left)
-from src.data import REPO_ROOT, KittiStereo, kitti_root
+from src.data import REPO_ROOT, KittiStereo, kitti_available
 
 CONFIG = REPO_ROOT / "configs" / "baselines.json"
 needs_data = pytest.mark.skipif(
-    not (kitti_root() / "image_2").exists() or not CONFIG.exists(),
+    not kitti_available() or not CONFIG.exists(),
     reason="KITTI data or configs/baselines.json missing",
 )
 

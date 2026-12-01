@@ -2,10 +2,10 @@
 import numpy as np
 import pytest
 
-from src.data import KittiStereo, kitti_root, load_splits
+from src.data import KittiStereo, kitti_available, load_splits
 
 pytestmark = pytest.mark.skipif(
-    not (kitti_root() / "image_2").exists(), reason="KITTI data not found (set KITTI_ROOT)"
+    not kitti_available(), reason="KITTI data not found (set KITTI_ROOT)"
 )
 
 
