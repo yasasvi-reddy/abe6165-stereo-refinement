@@ -37,8 +37,9 @@ Never assume CUDA.
 - M1 Data + metrics: loader, EPE/D1, viz, tests, inspect_data.py. DONE
 - M2 Baselines: StereoBM, StereoSGBM, SGBM+WLS, evaluated on the test split. DONE
 - M3 Reliability cues: LR consistency, gradient magnitude. DONE
-- M4 U-Net residual refinement on mps, ablation A/B/C
-- M5 Evaluation, figures, report
+- M4 Feature cache: cache/features/<scene>.npz (src/cached.py, scripts/build_cache.py). DONE
+- M5 U-Net residual refinement on mps, ablation A/B/C (renumbered: was M4)
+- M6 Final test evaluation (--final, once), figures, report
 
 ## Data facts (from scripts/inspect_data.py)
 - Image sizes vary: (370,1224), (374,1238), (375,1242), (376,1241). Crop or pad; never assume one size.
@@ -69,14 +70,14 @@ Never assume CUDA.
   d_R(x - d_L, y) ~= -d_L(x, y). Therefore
   e_LR(x, y) = |d_L(x, y) + d_R(x - d_L(x, y), y)|   (round x - d_L to an int column).
   Verified on val scenes: median e_LR ~0.06 px, ~97% < 1 px (tests/test_baselines.py).
-- The right map has no speckle filter / LR check of its own: its only invalid area is the
-  right border (last 128 columns), so its density is always ~0.897.
+- The right map has no speckle filter / LR check of its own: it is invalid in exactly 128
+  columns, namely column 0 and the last 127 columns (OpenCV quirk), so its density is ~0.897.
 
 ## Cues and regions (M3): frozen in configs/cues.json
 - e_LR from the hole-filled left SGBM map and the right map, nearest-pixel lookup, clipped [0, 10]:
   measured -> |d_L + d_R(x - d_L)|; x - d_L < 0 (impossible) -> 10 (cap, unreliable);
   d_R invalid (right map border) -> e_LR = 0 AND lr_unknown = True ("no evidence").
-  lr_unknown pixels always lie in the last 128 columns.
+  lr_unknown pixels lie in the last 128 columns (~99%) or match right column 0 (~1%).
 - Texture: grey -> Gaussian sigma 1 -> Sobel magnitude -> 7x7 box mean (raw, not normalised).
   grad_log = log1p(gradient) is cached as an extra channel. tau = 9.6495 (20th pct, val noc). Never recompute.
 - Regions (src/regions.py), always intersected with the GT valid mask: low_texture (grad < tau),
@@ -84,3 +85,9 @@ Never assume CUDA.
 - Boundary: KITTI GT is UNLABELED at depth discontinuities (adjacent labeled px never differ by
   > 2 px), so boundary = labeled px with a labeled px in a 7x7 window differing by > 3 px, dilated
   by 2. It is a sparse approximation (~4.6% of labeled val px) used for secondary analysis only.
+
+## Feature cache (M4)
+- `python scripts/build_cache.py` -> cache/features/<scene>.npz (all 200 scenes, ~2 GB, ~23 s) plus
+  params.json stamp; `CachedKitti(split)` refuses a cache built with other params.
+- Arrays: disp_filled, disp_right (failure = -128.0), e_lr, lr_unknown, grad, grad_log, filled_mask.
+- Test-scene features are model inputs only; test GT is never used until M6.

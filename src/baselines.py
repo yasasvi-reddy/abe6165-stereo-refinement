@@ -13,7 +13,8 @@ Validity of raw maps:
     out-of-range values, so the rule changes nothing for them.
   - Right map (from createRightMatcher): disparities are <= 0 (see CLAUDE.md for
     the sign convention). Failures are (minDisp_R - 1) * 16 with
-    minDisp_R = -(NUM_DISP - 1), i.e. -NUM_DISP * 16 = -2048.
+    minDisp_R = -(NUM_DISP - 1), i.e. -NUM_DISP * 16 = -2048. It occurs exactly in
+    column 0 and the last NUM_DISP - 1 columns of the right map, nowhere else.
 """
 import time
 

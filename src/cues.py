@@ -27,7 +27,8 @@ def lr_inconsistency(disp_left, right_raw, cap=10.0):
     Returns (e_lr, lr_unknown):
       - normal case: e_lr = measured value clipped to [0, cap].
       - x - d_L outside the image (impossible match): e_lr = cap (genuinely unreliable).
-      - d_R is the failure value (the right map's own border, its last ~128 columns):
+      - d_R is the failure value (right map columns 0 and W-127..W-1, an OpenCV quirk;
+        so ~99% of these pixels are in the last 128 columns, the rest match column 0):
         e_lr = 0 and lr_unknown = True, meaning "no evidence either way". The flag lets a
         model tell this apart from a real e_LR of 0.
     """
