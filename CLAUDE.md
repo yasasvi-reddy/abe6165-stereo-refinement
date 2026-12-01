@@ -40,7 +40,7 @@ Never assume CUDA.
 - M4 Feature cache: cache/features/<scene>.npz (src/cached.py, scripts/build_cache.py). DONE
 - M5 U-Net residual refinement on mps, ablation A/B/C (val only). DONE
 - M5b Longer budget (40 epochs, tag _long40), val only. DONE: rule selected 40 epochs (configs/final_protocol.json)
-- M6 Final test evaluation (--final, once), figures, report
+- M6 Final test evaluation (--final, once), figures, report. DONE 2026-12-01
 
 ## Data facts (from scripts/inspect_data.py)
 - Image sizes vary: (370,1224), (374,1238), (375,1242), (376,1241). Crop or pad; never assume one size.
@@ -62,7 +62,7 @@ Never assume CUDA.
 - Holes are filled identically for all methods before scoring: nearest valid to the left on
   the row, then nearest to the right, then scene median. Density is reported separately.
 - Metrics are pooled over pixels across a split (sum errors / sum pixels), like KITTI.
-- Test split is only evaluated with `run_baselines.py --split test --final` (next and only time: M6).
+- Test split was evaluated exactly once, in M6 (scripts/final_eval.py --final, 2026-12-01).
 
 ## Right-view disparity sign convention (needed for M3 LR consistency)
 - `createRightMatcher(left_matcher).compute(right, left)` returns d_R <= 0 (raw in
@@ -104,3 +104,11 @@ Never assume CUDA.
   no augmentation. ~15 min/run on M1 MPS; MPS runs are deterministic for a given seed.
 - Best checkpoint by val D1 noc -> checkpoints/<V>_seed<N>_best.pt (gitignored). Seeds 0, 1, 2.
 - Run all: `caffeinate -ims bash scripts/run_m5.sh main` (use nohup: ~2.2 h). Report: scripts/m5_report.py.
+
+## TEST SPLIT IS CLOSED
+The test split was evaluated ONCE on 2026-12-01 (M6, 40-epoch protocol); results are in
+results/final_summary.md and results/test_per_scene.csv. results/test_done.json makes final_eval.py
+refuse to run again. NEVER evaluate the test split again: no re-tuning, re-training or re-selection
+based on test numbers. Any further experiment must be developed and reported on train/val only, and
+clearly labelled as post-hoc. Re-analysing the saved per-scene test results is allowed only if it is
+labelled as exploratory (as the C vs B comparison in final_summary.md is).
