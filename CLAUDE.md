@@ -39,6 +39,7 @@ Never assume CUDA.
 - M3 Reliability cues: LR consistency, gradient magnitude. DONE
 - M4 Feature cache: cache/features/<scene>.npz (src/cached.py, scripts/build_cache.py). DONE
 - M5 U-Net residual refinement on mps, ablation A/B/C (val only). DONE
+- M5b Longer budget (40 epochs, tag _long40), val only. DONE: rule selected 40 epochs (configs/final_protocol.json)
 - M6 Final test evaluation (--final, once), figures, report
 
 ## Data facts (from scripts/inspect_data.py)

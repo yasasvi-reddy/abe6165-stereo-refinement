@@ -1,0 +1,6 @@
+{
+  "protocol": "40 epochs",
+  "tag": "_long40",
+  "reason": "40-epoch mean val D1 noc is lower for 3 of 3 variants (A, B, C); the rule needs >= 2, so 40 epochs is used.",
+  "_note": "Chosen by the pre-registered M5b rule on val. FROZEN for M6."
+}
