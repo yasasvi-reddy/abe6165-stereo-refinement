@@ -1,0 +1,15 @@
+{
+  "epochs": 14,
+  "crops_per_scene": 4,
+  "batch_size": 8,
+  "crop": [
+    256,
+    512
+  ],
+  "optimizer": "AdamW, weight_decay 1e-4, cosine schedule over all steps (per step)",
+  "loss": "smooth L1 (beta 1) over gt_occ-valid pixels",
+  "model": "UNet base 24, GroupNorm(8), 1.89M params",
+  "lr": 0.001,
+  "_note": "Epochs chosen so one run is ~14 min on M1 MPS (~0.79 s/step, 70 steps/epoch). lr set by the B-only LR check, then frozen for A, B, C.",
+  "_lr_check": "B seed 0 on val, best D1 noc: lr 1e-3 -> 8.79% (epoch 14), lr 3e-4 -> 8.85% (epoch 13). Near tie; 1e-3 frozen by the agreed criterion."
+}

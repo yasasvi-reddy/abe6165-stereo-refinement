@@ -38,7 +38,7 @@ Never assume CUDA.
 - M2 Baselines: StereoBM, StereoSGBM, SGBM+WLS, evaluated on the test split. DONE
 - M3 Reliability cues: LR consistency, gradient magnitude. DONE
 - M4 Feature cache: cache/features/<scene>.npz (src/cached.py, scripts/build_cache.py). DONE
-- M5 U-Net residual refinement on mps, ablation A/B/C (renumbered: was M4)
+- M5 U-Net residual refinement on mps, ablation A/B/C (val only). DONE
 - M6 Final test evaluation (--final, once), figures, report
 
 ## Data facts (from scripts/inspect_data.py)
@@ -91,3 +91,15 @@ Never assume CUDA.
   params.json stamp; `CachedKitti(split)` refuses a cache built with other params.
 - Arrays: disp_filled, disp_right (failure = -128.0), e_lr, lr_unknown, grad, grad_log, filled_mask.
 - Test-scene features are model inputs only; test GT is never used until M6.
+
+## CNN (M5): frozen setup
+- src/model.py: UNet base 24, GroupNorm(8), bilinear up + conv, 1.89M params; last conv zero-init so the
+  untrained net reproduces SGBM exactly. Prediction = clamp(disp_filled + delta, 0). Full images:
+  reflect-pad bottom/right to a multiple of 16, crop back.
+- Inputs (src/train.py build_input): A = d/128; B = A + ImageNet-standardised RGB; C = B + e_LR/10,
+  lr_unknown (0/1), standardised grad_log (train-split stats in configs/normalization.json).
+- configs/training.json: 14 epochs x 70 steps (4 random 256x512 crops/scene, batch 8), AdamW lr 1e-3
+  (B-only LR check, near tie with 3e-4), wd 1e-4, per-step cosine, smooth L1 on gt_occ-valid px,
+  no augmentation. ~15 min/run on M1 MPS; MPS runs are deterministic for a given seed.
+- Best checkpoint by val D1 noc -> checkpoints/<V>_seed<N>_best.pt (gitignored). Seeds 0, 1, 2.
+- Run all: `caffeinate -ims bash scripts/run_m5.sh main` (use nohup: ~2.2 h). Report: scripts/m5_report.py.
