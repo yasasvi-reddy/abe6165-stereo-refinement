@@ -1,0 +1,20 @@
+{
+  "e_lr_cap": 10.0,
+  "e_lr_rules": {
+    "measured": "|d_L + d_R(x - d_L)|, nearest-pixel lookup, clipped to [0, cap]",
+    "impossible_match": "x - d_L outside the image -> e_lr = cap",
+    "right_invalid": "d_R is the failure value (right map border) -> e_lr = 0 and lr_unknown = True"
+  },
+  "gradient_window": 7,
+  "gaussian_sigma": 1.0,
+  "grad_log": "log1p(window gradient); cached as an extra channel, tau applies to the raw gradient",
+  "tau_low_texture": 9.6495,
+  "tau_percentile": 20,
+  "boundary_region": {
+    "window": 7,
+    "jump_px": 3.0,
+    "dilate_px": 2,
+    "note": "sparse approximation; KITTI GT is unlabeled at discontinuities"
+  },
+  "_note": "tau from val split, noc labeled pixels only. FROZEN."
+}

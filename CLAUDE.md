@@ -36,7 +36,7 @@ Never assume CUDA.
 - M0 Setup: structure, pinned env, git, splits.json, this file. DONE
 - M1 Data + metrics: loader, EPE/D1, viz, tests, inspect_data.py. DONE
 - M2 Baselines: StereoBM, StereoSGBM, SGBM+WLS, evaluated on the test split. DONE
-- M3 Reliability cues: LR consistency, gradient magnitude
+- M3 Reliability cues: LR consistency, gradient magnitude. DONE
 - M4 U-Net residual refinement on mps, ablation A/B/C
 - M5 Evaluation, figures, report
 
@@ -71,3 +71,16 @@ Never assume CUDA.
   Verified on val scenes: median e_LR ~0.06 px, ~97% < 1 px (tests/test_baselines.py).
 - The right map has no speckle filter / LR check of its own: its only invalid area is the
   right border (last 128 columns), so its density is always ~0.897.
+
+## Cues and regions (M3): frozen in configs/cues.json
+- e_LR from the hole-filled left SGBM map and the right map, nearest-pixel lookup, clipped [0, 10]:
+  measured -> |d_L + d_R(x - d_L)|; x - d_L < 0 (impossible) -> 10 (cap, unreliable);
+  d_R invalid (right map border) -> e_LR = 0 AND lr_unknown = True ("no evidence").
+  lr_unknown pixels always lie in the last 128 columns.
+- Texture: grey -> Gaussian sigma 1 -> Sobel magnitude -> 7x7 box mean (raw, not normalised).
+  grad_log = log1p(gradient) is cached as an extra channel. tau = 9.6495 (20th pct, val noc). Never recompute.
+- Regions (src/regions.py), always intersected with the GT valid mask: low_texture (grad < tau),
+  boundary, left_border (cols 0..127), occluded_only (occ & ~noc), everything_else.
+- Boundary: KITTI GT is UNLABELED at depth discontinuities (adjacent labeled px never differ by
+  > 2 px), so boundary = labeled px with a labeled px in a 7x7 window differing by > 3 px, dilated
+  by 2. It is a sparse approximation (~4.6% of labeled val px) used for secondary analysis only.
